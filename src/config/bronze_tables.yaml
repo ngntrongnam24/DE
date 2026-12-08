@@ -1,0 +1,153 @@
+# Ánh xạ nguồn -> bảng Bronze (đọc bởi src/ingestion/bronze_ingestor.py).
+#
+# Mỗi entity là 1 bảng Bronze: lakehouse.bronze.<name>, cột và kiểu ở src/sql/ddl/bronze/<name>.sql.
+# Oracle và CSV cùng ghi vào bảng đó, phân biệt bằng cột _source_system.
+#
+# sources[].columns   : <cột đích Bronze>: <cột nguồn>. Chỉ cột được ánh xạ mới được đọc / ghi.
+# sources[].constants : <cột đích>: <giá trị cố định> cho cột mà nguồn không có (vd CSV không có is_deleted).
+# Cột đích không có trong columns / constants -> NULL (có cảnh báo). Cột đích không có trong DDL -> báo lỗi.
+#
+# Mốc nạp tính riêng cho từng nguồn trong cùng 1 bảng:
+#   oracle: max(<cột đích của watermark_column>) của các dòng _source_system = 'oracle'
+#   csv   : max(_file_date) của các dòng _source_system = 'csv'
+# Lần nạp đầu của 1 nguồn: chỉ thay dữ liệu của chính nguồn đó, không đụng dữ liệu nguồn khác.
+
+defaults:
+  catalog: lakehouse
+  namespace: bronze
+  oracle: # mặc định cho mọi nguồn oracle, khai báo trong nguồn sẽ đè lên
+    schema: LAKEHOUSE # schema nguồn trên Oracle (ghi vào audit log)
+    load_mode: incremental # ghi vào audit.etl_run_log.load_mode
+    watermark_column: updated_at # cột nguồn dùng để chỉ đọc phần mới
+    fetch_size: 10000 # số dòng JDBC kéo về mỗi lượt
+    num_partitions: 1 # số luồng đọc JDBC song song (1 = đọc đơn luồng)
+  csv: # mặc định cho mọi nguồn csv
+    load_mode: incremental
+    header: true
+    delimiter: ","
+    encoding: UTF-8
+    constants:
+      is_deleted: false
+
+tables:
+  - name: customers
+    enabled: true
+    sources:
+      - system: oracle
+        table: CUSTOMERS
+        num_partitions: 4
+        partition_column: updated_at # cột chia luồng đọc JDBC (mặc định = watermark_column)
+        columns:
+          customer_key: customer_key
+          gender: gender
+          name: name
+          city: city
+          state_code: state_code
+          state: state
+          zip_code: zip_code
+          country: country
+          continent: continent
+          birthday: birthday
+          is_deleted: is_deleted
+          updated_at: updated_at
+      - system: csv
+        folder: customers # data/customers/YYYY-MM-DD.csv
+        columns:
+          customer_key: customer_key
+          gender: gender
+          name: name
+          city: city
+          state_code: state_code
+          state: state
+          zip_code: zip_code
+          country: country
+          continent: continent
+          birthday: birthday
+          updated_at: updated_at
+
+  - name: stores
+    enabled: true
+    sources:
+      - system: oracle
+        table: STORES
+        columns:
+          store_key: store_key
+          country: country
+          state: state
+          square_meters: square_meters
+          open_date: open_date
+          is_deleted: is_deleted
+          updated_at: updated_at
+      - system: csv
+        folder: stores
+        columns:
+          store_key: store_key
+          country: country
+          state: state
+          square_meters: square_meters
+          open_date: open_date
+          updated_at: updated_at
+
+  - name: products
+    enabled: true
+    sources:
+      - system: oracle
+        table: PRODUCTS
+        columns:
+          product_key: product_key
+          product_name: product_name
+          brand: brand
+          color: color
+          unit_cost_usd: unit_cost_usd
+          unit_price_usd: unit_price_usd
+          subcategory_key: subcategory_key
+          subcategory: subcategory
+          category_key: category_key
+          category: category
+          is_deleted: is_deleted
+          updated_at: updated_at
+      - system: csv
+        folder: products
+        columns:
+          product_key: product_key
+          product_name: product_name
+          brand: brand
+          color: color
+          unit_cost_usd: unit_cost_usd
+          unit_price_usd: unit_price_usd
+          subcategory_key: subcategory_key
+          subcategory: subcategory
+          category_key: category_key
+          category: category
+          updated_at: updated_at
+
+  - name: sales
+    enabled: true
+    sources:
+      - system: oracle
+        table: SALES
+        num_partitions: 8
+        partition_column: updated_at
+        columns:
+          order_number: order_number
+          line_item: line_item
+          order_date: order_date
+          delivery_date: delivery_date
+          customer_key: customer_key
+          store_key: store_key
+          product_key: product_key
+          quantity: quantity
+          is_deleted: is_deleted
+          updated_at: updated_at
+      - system: csv
+        folder: sales
+        columns:
+          order_number: order_number
+          line_item: line_item
+          order_date: order_date
+          delivery_date: delivery_date
+          customer_key: customer_key
+          store_key: store_key
+          product_key: product_key
+          quantity: quantity
+          updated_at: updated_at

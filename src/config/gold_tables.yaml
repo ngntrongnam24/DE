@@ -1,0 +1,75 @@
+# Cấu hình tầng Gold (đọc bởi serving/gold_runner.py; DAG gọi theo từng bảng: --tables <name>).
+# Thiết kế cột theo các sheet *_gold trong docs/design/oracle_lakehouse_table_structures.xlsx.
+#
+# write_mode (cả 2 đều MERGE theo primary_key, không ghi đè cả bảng):
+#   upsert -> tính lại toàn bộ bảng nhưng chỉ MERGE dòng mới / thay đổi; không đổi -> SKIPPED (dim)
+#   merge  -> chỉ xử lý phần mới của Silver theo watermark_column (fact)
+# job_class: class build bảng (<module>.<Class>, kế thừa BaseGold trong serving/gold_runner.py);
+#            DDL ở src/sql/ddl/gold/<name>.sql
+# sources: bảng đầu vào dạng <namespace>.<bảng>, ghi vào audit.etl_run_log.source_object
+# depends_on: thứ tự chạy khi chạy tay nhiều bảng 1 lần (bảng phụ thuộc lỗi -> bảng sau không chạy).
+#             Trên Airflow, thứ tự nằm trong các DAG infrastructure/airflow/dags/*_pipeline.py
+#
+# Data Quality (ghi audit.dq_check_results):
+#   primary_key        -> DQ-06 không trùng khóa
+#   reconcile_with     -> DQ-08 đối soát số dòng với bảng Silver nguồn
+#   reconcile_filter   -> điều kiện lọc bảng Silver nguồn trước khi đối soát (bảng SCD2: is_current)
+#   reconcile_by       -> đối soát theo từng nhóm (vd từng nguồn)
+#   reconcile_sum      -> đối soát thêm tổng các cột
+#   reconcile_severity -> ERROR (mặc định) | BLOCKER
+
+defaults:
+  catalog: lakehouse
+  target_space: gold
+  write_mode: upsert
+  depends_on: []
+
+tables:
+  - name: dim_date
+    job_class: serving.tables.dim_date.DimDate
+    sources: [silver.sales, silver.stores]
+    primary_key: date_key
+    enabled: true
+
+  - name: dim_products
+    job_class: serving.tables.dim_products.DimProducts
+    sources: [silver.products]
+    primary_key: product_id
+    reconcile_with: silver.products
+    reconcile_filter: is_current
+    reconcile_by: [_source_system]
+    enabled: true
+
+  - name: dim_stores
+    job_class: serving.tables.dim_stores.DimStores
+    sources: [silver.stores]
+    primary_key: store_id
+    reconcile_with: silver.stores
+    reconcile_filter: is_current
+    reconcile_by: [_source_system]
+    enabled: true
+
+  - name: fact_sales
+    job_class: serving.tables.fact_sales.FactSales
+    sources: [silver.sales, silver.products]
+    primary_key: sales_line_id
+    write_mode: merge
+    watermark_column: _silver_updated_at
+    reconcile_with: silver.sales
+    reconcile_by: [_source_system]
+    reconcile_sum: [quantity]
+    reconcile_severity: BLOCKER
+    depends_on: [dim_date, dim_products, dim_stores]
+    enabled: true
+
+  # Cần fact_sales để tính customer_segment (số đơn, doanh thu trọn đời)
+  - name: dim_customers
+    job_class: serving.tables.dim_customers.DimCustomers
+    sources: [silver.customers, gold.fact_sales]
+    primary_key: customer_id
+    reconcile_with: silver.customers
+    reconcile_filter: is_current
+    reconcile_by: [_source_system]
+    vip_top_pct: 0.10    # VIP = top 10% doanh thu trọn đời trong số khách đã mua của cùng nguồn
+    depends_on: [fact_sales]
+    enabled: true

@@ -1,0 +1,12 @@
+codes:
+  DQ-01: {name: Completeness,          scope: row,   meaning: Cột bắt buộc không được trống}
+  DQ-02: {name: Range,                 scope: row,   meaning: Số nằm trong khoảng hợp lý}
+  DQ-03: {name: Consistency,           scope: row,   meaning: Các cột trong cùng dòng phải khớp nhau}
+  DQ-04: {name: Date Validity,         scope: row,   meaning: Ngày không được ở tương lai}
+  DQ-05: {name: Referential Integrity, scope: row,   meaning: Mã tham chiếu phải có trong bảng gốc}
+  DQ-06: {name: Uniqueness,            scope: table, meaning: Không trùng khóa,
+          check: duplicate_pk_in_target, metric: duplicate_keys}
+  DQ-07: {name: Current Version,       scope: table, meaning: Mỗi mã có đúng 1 bản hiện tại,
+          check: one_current_per_key, metric: keys_without_one_current}
+  DQ-08: {name: Reconciliation,        scope: table, meaning: Không mất dòng; số liệu khớp giữa các tầng,
+          check: {silver: batch_keys_in_target, gold: reconcile}, metric: missing_keys}
