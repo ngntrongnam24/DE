@@ -474,7 +474,7 @@ Nếu lượt chưa xong khi tới phần này: chuyển sang phần 6 trước,
 
 ```powershell
 Get-ChildItem backups/postgres -Directory | Select-Object -Last 5 Name
-docker compose exec pg-backup sh -c 'd=$(ls -d /backups/2* | tail -1); ls $d; pg_restore --list $d/iceberg_catalog_lakehouse.dump | grep -E "dbname|TABLE DATA"'
+docker compose exec pg-backup sh -c 'd=$(ls -d /backups/2* | tail -1); ls $d; pg_restore --list $d/iceberg_catalog_lakehouse.dump | grep -e dbname -e TABLE.DATA'
 ```
 
 **Thấy (lần thử):**
@@ -674,5 +674,5 @@ git check-ignore -v .env infrastructure/trino/.auth/files/password.db
 
 # Phần 6
 Get-ChildItem backups/postgres -Directory | Select-Object -Last 5 Name
-docker compose exec pg-backup sh -c 'd=$(ls -d /backups/2* | tail -1); ls $d; pg_restore --list $d/iceberg_catalog_lakehouse.dump | grep -E "dbname|TABLE DATA"'
+docker compose exec pg-backup sh -c 'd=$(ls -d /backups/2* | tail -1); ls $d; pg_restore --list $d/iceberg_catalog_lakehouse.dump | grep -e dbname -e TABLE.DATA'
 ```
