@@ -1,0 +1,95 @@
+# Common
+COMPOSE_PROJECT_NAME=projectde_clone_20261127
+
+# Oracle Database XE
+ORACLE_IMAGE=gvenzl/oracle-xe:21-slim
+ORACLE_PASSWORD=oracle
+ORACLE_APP_USER=lakehouse
+ORACLE_APP_USER_PASSWORD=aA@123456
+ORACLE_HOST=oracle-db
+ORACLE_PORT=1521
+ORACLE_SERVICE=XEPDB1
+
+# MinIO (server + client)
+MINIO_IMAGE=bitnamilegacy/minio:2025.5.24-debian-12-r5
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=aA@123456
+MINIO_API_PORT=9000
+MINIO_CONSOLE_PORT=9001
+MINIO_BUCKET=lakehouse
+
+# PostgreSQL (shared metadata DB)
+POSTGRES_IMAGE=postgres:16-alpine
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=aA@123456
+POSTGRES_PORT=5432
+
+AIRFLOW_DB=airflow
+AIRFLOW_DB_USER=airflow
+AIRFLOW_DB_PASSWORD=aA@123456
+
+SUPERSET_DB=superset
+SUPERSET_DB_USER=superset
+# Khong dung ky tu '@' vi Superset/Alembic tu ghep lai connection string noi bo, gay loi parse URI
+SUPERSET_DB_PASSWORD=aA_123456
+
+ICEBERG_CATALOG_DB=iceberg_catalog_lakehouse  # DB cu iceberg_catalog (s3://warehouse) chi con de du phong
+ICEBERG_CATALOG_DB_USER=iceberg
+ICEBERG_CATALOG_DB_PASSWORD=aA@123456
+
+# Iceberg REST Catalog
+ICEBERG_REST_IMAGE=tabulario/iceberg-rest:1.6.0
+ICEBERG_REST_PORT=8181
+ICEBERG_WAREHOUSE=s3://lakehouse/
+
+# Apache Spark (Master & Worker)
+SPARK_IMAGE=apache/spark:3.5.5
+SPARK_MASTER_PORT=7077
+SPARK_MASTER_UI_PORT=8080
+SPARK_WORKER_UI_PORT=8081
+SPARK_WORKER_CORES=2
+SPARK_WORKER_MEMORY=2G
+
+# Trino
+TRINO_IMAGE=trinodb/trino:455
+TRINO_PORT=8082
+TRINO_PASSWORD_HOCVIEN=973bf7db910524ef558b0a86470f75ee5d0b888f
+
+# Apache Airflow (init, webserver, scheduler)
+AIRFLOW_IMAGE=apache/airflow:2.9.3
+AIRFLOW_UID=50000
+AIRFLOW_WEBSERVER_PORT=8083
+AIRFLOW_ADMIN_USER=admin
+AIRFLOW_ADMIN_PASSWORD=aA@123456
+AIRFLOW_ADMIN_FIRSTNAME=Admin
+AIRFLOW_ADMIN_LASTNAME=Admin
+AIRFLOW_ADMIN_EMAIL=admin@example.com
+AIRFLOW__WEBSERVER__SECRET_KEY=change_me_airflow_secret
+TRINO_AIRFLOW_PASSWORD=aA@123456
+# Apache Superset
+SUPERSET_IMAGE=apache/superset:3.1.0
+SUPERSET_PORT=8088
+SUPERSET_SECRET_KEY=change_me_superset_secret
+SUPERSET_ADMIN_USER=admin
+SUPERSET_ADMIN_PASSWORD=aA@123456
+SUPERSET_ADMIN_FIRSTNAME=Admin
+SUPERSET_ADMIN_LASTNAME=Admin
+SUPERSET_ADMIN_EMAIL=admin@example.com
+
+# Shared key for Airflow Connection encryption
+AIRFLOW__CORE__FERNET_KEY=gzPwIMefrfTdfjhnk2fdqlh2hL3gTMW-5McAYgFzE7g=
+
+# Local Compose routing to warehouse. The base file still defaults to lakehouse.
+# [06/12/2026 bo override warehouse, dung cau hinh repo - bucket lakehouse] COMPOSE_FILE=docker-compose.yml;C:/Users/ngntr/AppData/Local/ProjectDE/warehouse-operation-20261204-000323/warehouse-override.yml
+
+# May nay co Postgres Windows chiem 5432
+POSTGRES_HOST_PORT=5433
+
+# Mat khau broker Celery (Valkey), sinh tu dong 05/12/2026
+REDIS_PASSWORD=aRSOhPpUVO4P2mQVmsrKGRaeC66siMyX
+# User ung dung MinIO (policy lakehouse-rw), sinh tu dong 05/12/2026
+MINIO_APP_ACCESS_KEY=lakehouse-app
+MINIO_APP_SECRET_KEY=6VzB4LnfniBE5aU9Wf7ElMb-4Iuelb0Wj23wYUkb
+MINIO_APP_BUCKETS=warehouse,lakehouse
+TRINO_HOCVIEN_PASSWORD=973bf7db910524ef558b0a86470f75ee5d0b888f
+TRINO_SUPERSET_PASSWORD=bb5fc008f40a11124d803f38089bb422931442cb
